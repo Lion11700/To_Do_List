@@ -32,15 +32,41 @@ class To_Do_List(tk.Frame):
         self.listbox = tk.Listbox(self, width=50)
         self.listbox.pack(pady=10)
 
+        self.btn_hecha = tk.Button(self, text="Marcar como hecha", command=self.marcar_hecha)
+        self.btn_hecha.pack()
+
         self.btn_borrar = tk.Button(self, text="Eliminar Tarea", command=self.quitar_tarea)
         self.btn_borrar.pack()
+    
+    def actualizar_listbox(self):
+        self.listbox.delete(0, tk.END)
+        for i,tarea in enumerate(self.tareas):
+            if tarea["hecha"]:
+                texto = f"[✔] {tarea['texto']}"
+                self.listbox.insert(tk.END, texto)
+                self.listbox.itemconfig(i, bg="lightgreen")
+            else:
+                texto = f"[ ] {tarea['texto']}"
+                self.listbox.insert(tk.END, texto)
 
     def agregar_tarea(self):
         tarea = self.asignarTarea.get()
         if tarea:
-            self.tareas.append(tarea)
-            self.listbox.insert(tk.END, tarea)
+            self.tareas.append({
+                "texto": tarea,
+                "hecha": False,
+                "fecha": None
+            })
             self.asignarTarea.delete(0, tk.END)
+            self.actualizar_listbox()
+            self.guardar_tareas()
+    
+    def marcar_hecha(self):
+        selection = self.listbox.curselection()
+        if selection:
+            index = selection[0]
+            self.tareas[index]["hecha"] = not self.tareas[index]["hecha"]
+            self.actualizar_listbox()
             self.guardar_tareas()
 
     def quitar_tarea(self):
@@ -52,17 +78,15 @@ class To_Do_List(tk.Frame):
             self.guardar_tareas()
 
     def guardar_tareas(self):
-        tareas = list(self.listbox.get(0, tk.END))
         with open("tareas.json", "w") as f:
-            json.dump(tareas, f)
+            json.dump(self.tareas, f, indent=4)
 
 
     def cargar_tareas(self):
         if os.path.exists("tareas.json"):
             with open("tareas.json", "r") as f:
-                tareas = json.load(f)
-                for tarea in tareas:
-                    self.listbox.insert(tk.END, tarea)
+                self.tareas = json.load(f)
+            self.actualizar_listbox()
     
     def cerrar_app(self):
         self.guardar_tareas()
