@@ -35,6 +35,9 @@ class To_Do_List(tk.Frame):
         self.btn_hecha = tk.Button(self, text="Marcar como hecha", command=self.marcar_hecha)
         self.btn_hecha.pack()
 
+        self.btn_editar = tk.Button(self, text="Editar tarea", command=self.editar_tarea)
+        self.btn_editar.pack()
+
         self.btn_borrar = tk.Button(self, text="Eliminar Tarea", command=self.quitar_tarea)
         self.btn_borrar.pack()
     
@@ -68,6 +71,36 @@ class To_Do_List(tk.Frame):
             self.tareas[index]["hecha"] = not self.tareas[index]["hecha"]
             self.actualizar_listbox()
             self.guardar_tareas()
+    
+    def editar_tarea(self):
+        selection = self.listbox.curselection()
+        if not selection:
+            return
+        index = selection[0]
+
+        ventana = tk.Toplevel(self.master)
+        ventana.title("Editar Tarea")
+        ventana.geometry("500x200")
+
+        texto = tk.Label(ventana, text="Edita la tarea :")
+        texto.pack()
+
+        editar = tk.Entry(ventana)
+        editar.pack()
+        editar.insert(0, self.tareas[index]["texto"])
+
+        def guardar():
+            nuevo_texto = editar.get()
+            if nuevo_texto:
+                self.tareas[index]["texto"] = nuevo_texto
+                self.actualizar_listbox()
+                self.guardar_tareas()
+                ventana.destroy()
+
+        btn_guardar = tk.Button(ventana, text="Guardar", command=guardar)
+        btn_guardar.pack()
+
+
 
     def quitar_tarea(self):
         selection = self.listbox.curselection()
