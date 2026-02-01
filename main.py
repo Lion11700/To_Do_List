@@ -1,0 +1,77 @@
+#imports
+import tkinter as tk
+import os
+import json
+
+
+class To_Do_List(tk.Frame):
+    def __init__(self, master=None):
+        super().__init__(master)
+        self.tareas = []
+        self.master = master
+        self.pack()
+        self.crear_widgets()
+        self.cargar_tareas()
+
+    def crear_widgets(self):
+        self.frame_superior = tk.Frame(self)
+        self.frame_superior.pack(pady=10)
+
+        self.texto = tk.Label(self.frame_superior, text="Agregue una tarea aquí")
+        self.texto.pack(pady=10)
+
+        self.asignarTarea = tk.Entry(self.frame_superior, width=30)
+        self.asignarTarea.pack(side="left", padx=5)
+
+        self.confirmar = tk.Button(self.frame_superior, text="confirmar", command=self.agregar_tarea)
+        self.confirmar.pack()
+
+        self.textoT = tk.Label(self, text="Lista de Tareas")
+        self.textoT.pack(pady=10)
+
+        self.listbox = tk.Listbox(self, width=50)
+        self.listbox.pack(pady=10)
+
+        self.btn_borrar = tk.Button(self, text="Eliminar Tarea", command=self.quitar_tarea)
+        self.btn_borrar.pack()
+
+    def agregar_tarea(self):
+        tarea = self.asignarTarea.get()
+        if tarea:
+            self.tareas.append(tarea)
+            self.listbox.insert(tk.END, tarea)
+            self.asignarTarea.delete(0, tk.END)
+            self.guardar_tareas()
+
+    def quitar_tarea(self):
+        selection = self.listbox.curselection()
+        if selection:
+            index = selection[0]
+            self.listbox.delete(index)
+            self.tareas.pop(index)
+            self.guardar_tareas()
+
+    def guardar_tareas(self):
+        tareas = list(self.listbox.get(0, tk.END))
+        with open("tareas.json", "w") as f:
+            json.dump(tareas, f)
+
+
+    def cargar_tareas(self):
+        if os.path.exists("tareas.json"):
+            with open("tareas.json", "r") as f:
+                tareas = json.load(f)
+                for tarea in tareas:
+                    self.listbox.insert(tk.END, tarea)
+    
+    def cerrar_app(self):
+        self.guardar_tareas()
+        self.master.destroy()
+
+
+root = tk.Tk()
+root.title("To do List")
+app = To_Do_List(master=root)
+
+root.protocol("WM_DELETE_WINDOW", app.cerrar_app)
+root.mainloop()
