@@ -18,49 +18,64 @@ class To_Do_List(tk.Frame):
         self.frame_superior.pack(pady=10)
 
         self.texto = tk.Label(self.frame_superior, text="Agregue una tarea aquí")
-        self.texto.pack(pady=10)
+        self.texto.pack(side="top")
 
         self.asignarTarea = tk.Entry(self.frame_superior, width=30)
-        self.asignarTarea.pack(side="left", padx=5)
+        self.asignarTarea.pack(padx=5, pady=10)
+
+        self.texto = tk.Label(self.frame_superior, text="Agregue una fecha aquí(opcional)")
+        self.texto.pack(padx=5, pady=10)
+
+        self.agregar_fecha = tk.Entry(self.frame_superior, width=30)
+        self.agregar_fecha.pack()
 
         self.confirmar = tk.Button(self.frame_superior, text="confirmar", command=self.agregar_tarea)
-        self.confirmar.pack()
+        self.confirmar.pack(pady=15)
 
         self.textoT = tk.Label(self, text="Lista de Tareas")
         self.textoT.pack(pady=10)
 
-        self.listbox = tk.Listbox(self, width=50)
+        self.listbox = tk.Listbox(self, width=50, bg="lightgray")
         self.listbox.pack(pady=10)
 
         self.btn_hecha = tk.Button(self, text="Marcar como hecha", command=self.marcar_hecha)
-        self.btn_hecha.pack()
+        self.btn_hecha.pack(pady=5)
 
         self.btn_editar = tk.Button(self, text="Editar tarea", command=self.editar_tarea)
-        self.btn_editar.pack()
+        self.btn_editar.pack(pady=5)
 
         self.btn_borrar = tk.Button(self, text="Eliminar Tarea", command=self.quitar_tarea)
-        self.btn_borrar.pack()
+        self.btn_borrar.pack(pady=5)
     
     def actualizar_listbox(self):
         self.listbox.delete(0, tk.END)
         for i,tarea in enumerate(self.tareas):
             if tarea["hecha"]:
-                texto = f"[✔] {tarea['texto']}"
+                texto = f"[✔] {tarea['texto']} {tarea["fecha"]}"
                 self.listbox.insert(tk.END, texto)
                 self.listbox.itemconfig(i, bg="lightgreen")
             else:
-                texto = f"[ ] {tarea['texto']}"
+                texto = f"[ ] {tarea['texto']} {tarea["fecha"]}"
                 self.listbox.insert(tk.END, texto)
 
     def agregar_tarea(self):
         tarea = self.asignarTarea.get()
+        fecha = self.agregar_fecha.get()
         if tarea:
-            self.tareas.append({
-                "texto": tarea,
-                "hecha": False,
-                "fecha": None
-            })
+            if fecha:
+                self.tareas.append({
+                    "texto": tarea,
+                    "hecha": False,
+                    "fecha": fecha
+                })
+            else:
+                self.tareas.append({
+                    "texto": tarea,
+                    "hecha": False,
+                    "fecha": None
+                })
             self.asignarTarea.delete(0, tk.END)
+            self.agregar_fecha.delete(0, tk.END)
             self.actualizar_listbox()
             self.guardar_tareas()
     
@@ -89,13 +104,24 @@ class To_Do_List(tk.Frame):
         editar.pack()
         editar.insert(0, self.tareas[index]["texto"])
 
+        fecha = tk.Label(ventana, text="Edita la fecha :")
+        fecha.pack()
+
+        editar_f = tk.Entry(ventana)
+        editar_f.pack()
+        editar_f.insert(0, self.tareas[index]["fecha"])
+
         def guardar():
             nuevo_texto = editar.get()
+            nueva_fecha = editar_f.get()
             if nuevo_texto:
                 self.tareas[index]["texto"] = nuevo_texto
-                self.actualizar_listbox()
-                self.guardar_tareas()
-                ventana.destroy()
+            if nueva_fecha:
+                self.tareas[index]["fecha"] = nueva_fecha
+
+            self.actualizar_listbox()
+            self.guardar_tareas()    
+            ventana.destroy()
 
         btn_guardar = tk.Button(ventana, text="Guardar", command=guardar)
         btn_guardar.pack()
@@ -128,6 +154,7 @@ class To_Do_List(tk.Frame):
 
 root = tk.Tk()
 root.title("To do List")
+root.geometry("900x600")
 app = To_Do_List(master=root)
 
 root.protocol("WM_DELETE_WINDOW", app.cerrar_app)
