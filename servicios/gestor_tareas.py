@@ -15,6 +15,11 @@ class GestorTareas:
         self.tareas[index].hecha = not self.tareas[index].hecha
         self.guardar()
 
+    def editar(self, index , texto_nuevo , fecha_nueva):
+        self.tareas[index].texto = texto_nuevo
+        self.tareas[index].fecha = fecha_nueva
+        self.guardar()
+
     def eliminar(self, index):
         del self.tareas[index]
         self.guardar()
