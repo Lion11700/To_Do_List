@@ -1,5 +1,7 @@
 import tkinter as tk
+from tkinter import messagebox
 from servicios.gestor_tareas import GestorTareas
+from datetime import datetime
 
 class App(tk.Tk):
     def __init__(self):
@@ -7,6 +9,7 @@ class App(tk.Tk):
         self.title("To Do App")
         self.geometry("900x600")
 
+        self.filtro = tk.StringVar(value="todas")
         self.gestor = GestorTareas()
 
         self.frame_superior = tk.Frame(self)
@@ -30,35 +33,77 @@ class App(tk.Tk):
         self.textoT = tk.Label(self, text="Lista de Tareas")
         self.textoT.pack(pady=10)
 
+        self.frame_filtros = tk.Frame(self)
+        self.frame_filtros.pack(pady=5)
+
+        tk.Button(self.frame_filtros, text="Todas", command=lambda: self.cambiar_filtro("todas")).pack(side="left", padx=5)
+
+        tk.Button(self.frame_filtros, text="Pendientes", command=lambda: self.cambiar_filtro("pendientes")).pack(side="left", padx=5)
+
+        tk.Button(self.frame_filtros, text="Hechas", command=lambda: self.cambiar_filtro("hechas")).pack(side="left", padx=5)
+
+
         self.listbox = tk.Listbox(self, width=50, bg="lightgray")
         self.listbox.pack(pady=10)
+        self.listbox.bind("<Double-Button-1>", self.marcar)
 
-        self.btn_hecha = tk.Button(self, text="Marcar como hecha", command=self.marcar)
-        self.btn_hecha.pack(pady=5)
+        frame_acciones = tk.Frame(self)
+        frame_acciones.pack(pady=10)
 
-        self.btn_editar = tk.Button(self, text="Editar tarea", command=self.editar)
-        self.btn_editar.pack(pady=5)
+        self.btn_hecha = tk.Button(frame_acciones, text="Marcar como hecha", command=self.marcar)
+        self.btn_hecha.pack(side="left", padx=5)
 
-        self.btn_borrar = tk.Button(self, text="Eliminar Tarea", command=self.eliminar)
-        self.btn_borrar.pack(pady=5)
+        self.btn_editar = tk.Button(frame_acciones, text="Editar tarea", command=self.editar)
+        self.btn_editar.pack(side="left", padx=5)
+
+        self.btn_borrar = tk.Button(frame_acciones, text="Eliminar Tarea", command=self.eliminar)
+        self.btn_borrar.pack(side="left", padx=5)
+        
 
         self.actualizar()
 
     def actualizar(self):
+
         self.listbox.delete(0, tk.END)
+
         for t in self.gestor.tareas:
+            if self.filtro.get() == "pendientes" and t.hecha:
+                continue
+            if self.filtro.get() == "hechas" and not t.hecha:
+                continue
+
             estado = "✔" if t.hecha else "✗"
             fecha = f" ({t.fecha})" if t.fecha else ""
             self.listbox.insert(tk.END, f"{estado} {t.texto}{fecha}")
+            index = self.listbox.size() - 1
+
+            if t.hecha:
+                self.listbox.itemconfig(index, fg="green")
+    
+
+    def fecha_valida(self, fecha_str):
+        try:
+            datetime.strptime(fecha_str, "%d/%m/%Y")
+            return True
+        except ValueError:
+            return False
+
+    def fecha_no_pasada(self, fecha_str):
+        fecha = datetime.strptime(fecha_str, "%d/%m/%Y").date()
+        return fecha >= datetime.today().date()
 
     def agregar(self):
         texto = self.asignarTarea.get()
-        fecha = self.agregar_fecha.get()
+        fecha = self.agregar_fecha.get().strip()
+        if not self.fecha_valida(fecha) or not self.fecha_no_pasada(fecha):
+            messagebox.showerror("Fecha inválida", "La fecha debe ser válida y no pasada")
+            return
         if texto:
             self.gestor.agregar(texto, fecha)
             self.asignarTarea.delete(0, tk.END)
             self.agregar_fecha.delete(0, tk.END)
             self.actualizar()
+
     def editar(self):
         sel = self.listbox.curselection()
         if not sel:
@@ -83,8 +128,11 @@ class App(tk.Tk):
 
         def guardar():
             nuevo_texto = editar_t.get()
-            nueva_fecha = editar_f.get()
+            nueva_fecha = editar_f.get().strip()
             
+            if not self.fecha_valida(nueva_fecha) or not self.fecha_no_pasada(nueva_fecha):
+                messagebox.showerror("Fecha inválida", "La fecha debe ser válida y no pasada")
+                return
             if nuevo_texto:
                 self.gestor.editar(sel[0], nuevo_texto, nueva_fecha)
                 self.actualizar()
@@ -95,7 +143,7 @@ class App(tk.Tk):
         self.actualizar()
 
 
-    def marcar(self):
+    def marcar(self, event=None):
         sel = self.listbox.curselection()
         if sel:
             self.gestor.marcar_hecha(sel[0])
@@ -106,3 +154,7 @@ class App(tk.Tk):
         if sel:
             self.gestor.eliminar(sel[0])
             self.actualizar()
+
+    def cambiar_filtro(self, filtro):
+        self.filtro.set(filtro)
+        self.actualizar()
