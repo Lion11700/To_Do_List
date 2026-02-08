@@ -94,10 +94,13 @@ class App(tk.Tk):
 
     def agregar(self):
         texto = self.asignarTarea.get()
-        fecha = self.agregar_fecha.get().strip()
-        if not self.fecha_valida(fecha) or not self.fecha_no_pasada(fecha):
-            messagebox.showerror("Fecha inválida", "La fecha debe ser válida y no pasada")
-            return
+        fecha_raw = self.agregar_fecha.get().strip()
+        fecha = fecha_raw if fecha_raw else None
+
+        if fecha:
+            if not self.fecha_valida(fecha) or not self.fecha_no_pasada(fecha):
+                messagebox.showerror("Fecha inválida", "La fecha debe ser válida y no pasada")
+                return
         if texto:
             self.gestor.agregar(texto, fecha)
             self.asignarTarea.delete(0, tk.END)
@@ -128,11 +131,13 @@ class App(tk.Tk):
 
         def guardar():
             nuevo_texto = editar_t.get()
-            nueva_fecha = editar_f.get().strip()
-            
-            if not self.fecha_valida(nueva_fecha) or not self.fecha_no_pasada(nueva_fecha):
-                messagebox.showerror("Fecha inválida", "La fecha debe ser válida y no pasada")
-                return
+            nueva_fecha_raw = editar_f.get().strip()
+            nueva_fecha = nueva_fecha_raw if nueva_fecha_raw else None
+
+            if nueva_fecha:
+                if not self.fecha_valida(nueva_fecha) or not self.fecha_no_pasada(nueva_fecha):
+                    messagebox.showerror("Fecha inválida", "La fecha debe ser válida y no pasada")
+                    return
             if nuevo_texto:
                 self.gestor.editar(sel[0], nuevo_texto, nueva_fecha)
                 self.actualizar()
